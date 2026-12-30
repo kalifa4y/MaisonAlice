@@ -1,127 +1,70 @@
 <div align="center">
-  <img src="public/assets/maison-alice-logo-transparent.png" alt="Maison Alice" width="320" />
 
-  <h1>Maison Alice — Chocolats &amp; Coffrets Cadeaux</h1>
-  <p><strong>Chocolats fins, douceurs artisanales et coffrets cadeaux inspirés d'Alice au Pays des Merveilles.</strong></p>
+![Maison Alice — page d'accueil](docs/preview.png)
 
-  <p>
-    <a href="https://maisonalice.netlify.app">Site en ligne</a> •
-    <a href="https://wa.me/22371039647">WhatsApp Direct (+223 71 03 96 47)</a>
-  </p>
+# Maison Alice — Haute Confiserie & Coffrets Cadeaux de Luxe à Bamako
+
+**Chocolats fins et coffrets cadeaux gourmands inspirés du Pays des Merveilles, livrés gratuitement partout à Bamako, 7j/7.**
+
+[Tunnel de commande WhatsApp](#commande) · [Espace administrateur](#espace-administrateur) · [Stack technique](#stack-technique)
+
 </div>
 
 ---
 
-## Présentation
+## Ce que propose le site
 
-**Maison Alice** est une boutique en ligne de chocolats fins et de coffrets cadeaux gourmands inspirée de l'univers d'*Alice au Pays des Merveilles*. Chaque coffret est préparé avec soin, accompagné d'une carte personnalisée et livré gratuitement 7j/7.
+- **3 coffrets cadeaux** (15 000 / 25 000 / 20 000 FCFA) présentés en cartes animées au scroll, avec composition détaillée.
+- **Commande en 4 étapes** : coffret → contact → lieu de livraison à Bamako → paiement (Orange Money, Wave, Moov Money). Le récapitulatif part ensuite sur **WhatsApp** au numéro de la boutique, avec un sceau de cire animé en confirmation.
+- **Livraison gratuite partout à Bamako** (8 quartiers, Rive Gauche et Rive Droite), paiement à la confirmation du règlement.
+- **3 royaumes dynamiques** : le Chapelier Fou la nuit (♠), le Royaume Blanc le jour (♣), la Reine de Cœur le soir (♥). Le thème suit l'heure du visiteur — ou se choisit à la main dans l'horloge en haut de page, avec une transition « voile de carte » et une pirouette des objets 3D.
+- **Scène 3D temps réel** (chapeau du Chapelier, fiole « Bois-Moi », montre à gousset, clé dorée, bonbons) qui réagit à la souris et accompagne le défilement, chapitre par chapitre.
+- **Illustrations SVG qui se dessinent** à l'arrivée dans le champ de vision.
 
----
+## Comment commander
 
-## Nouveautés — La Nouvelle Version (v3.0)
+1. Choisissez un coffret, cliquez sur **Commander**.
+2. Indiquez votre nom, votre numéro WhatsApp, votre quartier et un repère pour le livreur.
+3. Validez : la commande s'enregistre avec un numéro `#MA-AAAA-XXXX` et WhatsApp s'ouvre avec le message pré-rempli à envoyer à la boutique.
+4. Réglez par Orange Money, Wave ou Moov Money selon les instructions reçues.
 
-### 1. Horloge Automatique des 3 Royaumes
-* **Changement 100 % automatique selon l'heure réelle** (aucun sélecteur manuel).
-* **Petite horloge animée à côté du bouton « Commander »** : l'aiguille tourne autour de **3 points lumineux** qui représentent les 3 ambiances du site :
-  * **08h00 — 16h00** : *Royaume Blanc* (Jour)
-  * **16h00 — 00h00** : *Reine de Cœur* (Soir)
-  * **00h00 — 08h00** : *Chapelier Fou* (Nuit)
+## Espace administrateur
 
-### 2. En-tête & Barre de Navigation Centrée
-* Suppression du badge texte superflu en haut à gauche.
-* **Alignement vertical central exact** (`left-1/2 -translate-x-1/2`) de la barre de navigation (*Nos Coffrets • En 3 Étapes • Livraison & Paiement*) avec le logo principal et la présentation du Hero.
-* Groupe **Horloge + Commander** positionné à droite.
+Accessible via `/#admin` (ou 5 clics rapides sur le logo). Il permet de gérer les coffrets, les quartiers de livraison, les paramètres de la boutique et les liens du pied de page.
 
-### 3. Cartes des 3 Coffrets en Grille `3 + 2`
-* Remplacement des listes verticales allongées par une **grille de 5 petits blocs alignés (3 en haut + 2 en bas)** avec icône illustrée et intitulé court :
-  * **Le Coffret d'Alice** (15 000 FCFA) : *Sablés « Mange-Moi », Chocolats 70%, Bonbons fruits, Clé dorée, Carte cadeau*.
-  * **Le Coffret du Chapelier** (25 000 FCFA) : *Pralinés & ganaches, Calissons & nougat, Fiole « Bois-Moi », Montre dorée, Carte cadeau dorée*.
-  * **Le Coffret de la Reine** (20 000 FCFA) : *Cœurs chocolat, Guimauves rose, Truffes cacao, Carte Royale, Sceau de cire*.
+> **État actuel :** l'administration et les commandes sont stockées dans le navigateur du commerçant (`localStorage`), le mot de passe est haché (PBKDF2). Le branchement sur Supabase Auth + base distante (historique des commandes centralisé) est la prochaine étape prévue — les variables sont déjà prévues dans `.env.example`.
 
-### 4. Français 100 % Simple & Accessible
-* Suppression de tous les mots anglais et des termes complexes sur la vitrine, le tunnel de commande et l'espace d'administration.
-* Vocabulaire clair, direct et immédiatement compréhensible par toute la clientèle francophone.
+## Stack technique
 
-### 5. Logos Officiels Mobile Money & Commande WhatsApp
-* Intégration des logos officiels **Orange Money**, **Wave** et **Moov Money** (`public/assets/payments/`) dans la section livraison/paiement, le tiroir de commande en 4 étapes et l'administration.
-* Validation de commande directe vers WhatsApp au **`+223 71 03 96 47`** avec choix du quartier ou partage de position GPS en un clic.
+| Couche | Choix |
+|---|---|
+| Interface | React 18 + Vite 6 + TypeScript + Tailwind CSS 3 |
+| Animation | **GSAP** (orchestration, ScrollTrigger, page) · **Anime.js** (fondu de couleurs 3D, tracé SVG) |
+| 3D | **Three.js** (rendu uniquement, chargé à la demande) |
+| Polices | Auto-hébergées (`@fontsource`) : Cormorant Garamond + Plus Jakarta Sans |
+| Données | `localStorage` (repli local), client Supabase prêt mais non activé |
+| Icônes | Lucide |
+| Hébergement | Netlify (en-têtes de sécurité + cache des bundles hashés) |
 
-### 6. Pied de Page (Footer) Refondu
-* **Logo Maison Alice très grand format** positionné à gauche, accompagné de la présentation complète de la maison.
-* Mention épurée **Maison Alice** (sans mention *SARL* ni *Bamako*).
-* **Icônes officielles Font Awesome Brands** en SVG (*Instagram*, *TikTok*, *Facebook*) et bouton **WhatsApp Direct** (`+223 71 03 96 47`).
+Répartition des bibliothèques d'animation : **GSAP dirige** (entrées, scroll, transitions, micro-interactions), **Three.js rend** (aucune logique d'animation dans la boucle de rendu), **Anime.js exécute** ce qu'il fait le mieux (interpolation de couleurs sur les lumières 3D, tracé de traits SVG).
 
-### 7. Espace d'Administration Épuré (`#admin` ou 5 clics rapides sur le Logo)
-* **Accès intuitif caché** : effectuez **5 clics rapides sur le logo Maison Alice** (en haut ou dans le pied de page) pour ouvrir l'espace d'administration sans modifier l'URL.
-* Réduction de **-70 % des textes** pour une interface de gestion rapide et directe :
-  * **Commandes** : indicateurs clés (*Revenus, Commandes, À payer, En route*), recherche instantanée et filtres en français (*Toutes, À payer, Payées, En route, Livrées*).
-  * **Coffrets** : modification en 3 étapes avec compression d'image WebP automatique côté navigateur.
-  * **Quartiers** : gestion des tarifs et délais.
-  * **Réglages** : gestion des numéros Mobile Money, des liens de contact et récupération de mot de passe par email (code à 6 chiffres) ou clé de secours hors-ligne.
-
----
-
-## Stack Technique
-
-| Couche | Technologies |
-| :--- | :--- |
-| **Interface Web** | React 18, TypeScript, Vite 6 |
-| **Style & Design** | Tailwind CSS, variables CSS dynamiques selon l'heure |
-| **Scène 3D Temps Réel** | Three.js (WebGL) & Anime.js |
-| **Icônes & Illustrations** | Lucide React, SVG animés sur mesure, Font Awesome Brands SVG |
-| **Persistance & Données** | Stockage local synchronisé (`localStorage`) & client Supabase |
-| **Tests Automatisés** | Vitest & JSDOM (`src/tests/maison-alice.test.ts`) |
-| **Déploiement** | Netlify (`netlify.toml`) |
-
----
-
-## Structure du Projet
-
-```text
-├── public/
-│   └── assets/
-│       ├── maison-alice-logo-transparent.png
-│       ├── maison-alice-logo-transparent.webp
-│       └── payments/
-│           ├── orange-money.png
-│           ├── wave.png
-│           └── moov-money.png
-├── src/
-│   ├── components/
-│   │   ├── 3d/               # Scène 3D WebGL (Confectionery3DScene.tsx)
-│   │   ├── admin/            # Espace d'administration épuré (#admin)
-│   │   ├── order/            # Tiroir de commande en 4 étapes (OrderDrawer.tsx)
-│   │   ├── sections/         # Hero, Coffrets (grille 3+2), Étapes, Paiement, Footer
-│   │   ├── theme/            # Horloge automatique des 3 royaumes (MagicClockToggle.tsx)
-│   │   └── ui/               # Barre de navigation centrée, Logo, Illustrations SVG
-│   ├── hooks/                # Cycle horaire automatique (useTimeTheme.ts)
-│   ├── lib/                  # Constantes, WhatsApp, Auth Admin, Optimisation WebP
-│   └── tests/                # Suite de tests unitaires (maison-alice.test.ts)
-└── index.html                # Métadonnées SEO & données structurées Schema.org
-```
-
----
-
-## Installation & Commandes
+## Démarrage
 
 ```bash
-# 1. Installer les dépendances
-npm install
-
-# 2. Lancer le serveur de développement (http://localhost:3000)
-npm run dev
-
-# 3. Exécuter les tests unitaires
-npx vitest run
-
-# 4. Compiler pour la production
-npm run build
+npm ci            # installer les dépendances
+npm run dev       # développement (http://localhost:3000)
+npm run check     # vérification TypeScript
+npm test          # tests unitaires (Vitest)
+npm run build     # build de production dans dist/
+npm run preview   # prévisualiser le build
 ```
 
----
+Aucune variable d'environnement n'est requise pour faire fonctionner le site.
 
-## Contact
+## Notes
 
-* **Maison Alice**
-* **Téléphone & WhatsApp** : [+223 71 03 96 47](https://wa.me/22371039647)
-* **Site officiel** : [https://maisonalice.netlify.app](https://maisonalice.netlify.app)
+- **Photos des coffrets : provisoires.** Les visuels des 3 coffrets sont des images d'illustration (Unsplash) en attendant les vraies photos produits de la boutique — elles sont signalées comme telles dans `src/lib/constants.ts`.
+- **Accessibilité :** respect de `prefers-reduced-motion` (animations désactivées, scène 3D en image fixe), repli en dégradé CSS si WebGL est indisponible, contrastes et cibles tactiles ≥ 44 px.
+- **Performance :** la scène 3D et l'écran d'administration sont chargés à la demande (code-splitting) ; les visiteurs mobiles ne téléchargent pas le bundle de l'administration.
+
+© 2026 Maison Alice — Chocolats & Coffrets Cadeaux, Bamako, Mali.
