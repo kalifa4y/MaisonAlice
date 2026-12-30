@@ -96,7 +96,7 @@
     background-image: var(--realm-atmosphere);
     background-attachment: fixed;
     color: var(--theme-text);
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
     transition: background-color 0.65s cubic-bezier(0.22, 1, 0.36, 1), color 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -107,22 +107,9 @@
   }
 }
 
-.font-darker,
-.font-darker-grotesque,
-.font-metroway,
-.font-neogen,
-.font-perfect-girl {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-}
-
-.font-google-sans,
-.font-manrope,
-.font-figtree {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
+/* Prices & clock: sans with tabular digits so numbers stay aligned */
 .font-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

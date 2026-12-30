@@ -25,14 +25,12 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', '"Google Sans Flex"', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans Variable"', 'system-ui', 'sans-serif'],
         serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        // Prices & clock: same sans with tabular digits (see .font-mono in index.css)
+        mono: ['"Plus Jakarta Sans Variable"', 'system-ui', 'sans-serif'],
         display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        heading: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        darker: ['"Cormorant Garamond"', '"Darker Grotesque"', 'serif'],
-        'darker-grotesque': ['"Cormorant Garamond"', '"Darker Grotesque"', 'serif'],
-        'google-sans': ['"Plus Jakarta Sans"', '"Google Sans Flex"', 'sans-serif'],
+        heading: ['"Cormorant Garamond"', 'Georgia', 'serif']
       },
       boxShadow: {
         'glow-primary': '0 10px 30px -6px var(--theme-primary-glow)',

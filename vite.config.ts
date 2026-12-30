@@ -8,14 +8,8 @@ export default defineConfig({
     host: true
   },
   build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          three: ['three'],
-          motion: ['framer-motion', 'animejs'],
-          vendor: ['react', 'react-dom', 'lucide-react']
-        }
-      }
-    }
+    // Hashed bundles live in /static (cached forever by netlify.toml),
+    // apart from the stable-named images in public/assets.
+    assetsDir: 'static'
   }
 });
