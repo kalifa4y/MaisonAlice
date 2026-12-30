@@ -6,7 +6,9 @@ import {
   registerAdminAccount,
   createPasswordResetOtp,
   verifyPasswordResetOtp,
-  generateBackupRecoveryKey
+  generateBackupRecoveryKey,
+  verifyAdminPassword,
+  hashAdminPassword
 } from '../lib/adminAuth';
 import { Order } from '../types';
 import { THEMES, BAMAKO_DELIVERY_ZONES, INITIAL_PACKS } from '../lib/constants';
@@ -58,10 +60,9 @@ describe('Maison Alice — Business Logic, Admin Email Recovery & Verification T
       expect(riveDroiteZones.length).toBeGreaterThan(0);
     });
 
-    it('ensures delivery fees are strictly positive and within valid ranges (1500 - 3500 FCFA)', () => {
+    it('ensures delivery is free in all 8 Bamako zones', () => {
       BAMAKO_DELIVERY_ZONES.forEach((z) => {
-        expect(z.fee).toBeGreaterThanOrEqual(1500);
-        expect(z.fee).toBeLessThanOrEqual(5000);
+        expect(z.fee).toBe(0);
         expect(z.isActive).toBe(true);
       });
     });
@@ -146,11 +147,11 @@ describe('Maison Alice — Business Logic, Admin Email Recovery & Verification T
       );
     });
 
-    it('persists customized admin password and footer links in store settings', () => {
+    it('persists customized admin password hash and footer links in store settings', () => {
       const currentSettings = localDB.getSettings();
       const updatedSettings = {
         ...currentSettings,
-        adminPassword: 'newSecretPassword2026',
+        adminPasswordHash: 'pbkdf2$100000$00112233445566778899aabbccddeeff$aabbccdd',
         footerLinks: {
           instagram: 'https://instagram.com/custom_alice',
           tiktok: 'https://tiktok.com/@custom_alice',
@@ -163,24 +164,54 @@ describe('Maison Alice — Business Logic, Admin Email Recovery & Verification T
 
       localDB.saveSettings(updatedSettings);
       const retrieved = localDB.getSettings();
-      expect(retrieved.adminPassword).toBe('newSecretPassword2026');
+      expect(retrieved.adminPasswordHash).toBe('pbkdf2$100000$00112233445566778899aabbccddeeff$aabbccdd');
       expect(retrieved.footerLinks?.instagram).toBe('https://instagram.com/custom_alice');
       expect(retrieved.footerLinks?.address).toBe('ACI 2000, Porte 40, Bamako');
     });
   });
 
   describe('5. Admin Email Registration & Password Recovery Flow', () => {
-    it('registers an admin email, password, and backup recovery key', () => {
-      const { settings, recoveryKey } = registerAdminAccount(
+    it('registers an admin email, hashed password, and backup recovery key', async () => {
+      const { settings, recoveryKey } = await registerAdminAccount(
         'Admin@MaisonAlice.com',
         'secretBamako2026'
       );
 
       expect(settings.adminEmail).toBe('admin@maisonalice.com');
-      expect(settings.adminPassword).toBe('secretBamako2026');
+      expect(settings.adminPasswordHash).toMatch(/^pbkdf2\$100000\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+      expect(settings.adminPasswordHash).not.toContain('secretBamako2026');
+      await expect(verifyAdminPassword('secretBamako2026', settings.adminPasswordHash)).resolves.toBe(true);
+      await expect(verifyAdminPassword('wrong-password', settings.adminPasswordHash)).resolves.toBe(false);
       expect(settings.isAdminRegistered).toBe(true);
       expect(recoveryKey).toMatch(/^ALICE-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
       expect(localDB.getSettings().adminEmail).toBe('admin@maisonalice.com');
+    });
+
+    it('hashes the same password differently on each call (random salt)', async () => {
+      const first = await hashAdminPassword('samePassword2026');
+      const second = await hashAdminPassword('samePassword2026');
+      expect(first).not.toBe(second);
+      await expect(verifyAdminPassword('samePassword2026', first)).resolves.toBe(true);
+      await expect(verifyAdminPassword('samePassword2026', second)).resolves.toBe(true);
+      await expect(verifyAdminPassword('samePassword2026', undefined)).resolves.toBe(false);
+      await expect(verifyAdminPassword('samePassword2026', 'not-a-hash')).resolves.toBe(false);
+    });
+
+    it('drops legacy plain-text admin passwords on read and forces re-registration', () => {
+      const seeded = localDB.getSettings();
+      localStorage.setItem(
+        'maison_alice_settings_v2',
+        JSON.stringify({
+          ...seeded,
+          adminEmail: 'old@maisonalice.com',
+          adminPassword: 'legacy-secret',
+          isAdminRegistered: true
+        })
+      );
+      const retrieved = localDB.getSettings();
+      expect('adminPassword' in retrieved).toBe(false);
+      expect(retrieved.adminEmail).toBe('');
+      expect(retrieved.isAdminRegistered).toBe(false);
     });
 
     it('creates and verifies a 6-digit password reset OTP for the registered email', () => {

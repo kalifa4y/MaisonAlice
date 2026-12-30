@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StoreSettings } from '../../../types';
-import { registerAdminAccount, generateBackupRecoveryKey } from '../../../lib/adminAuth';
+import { registerAdminAccount, generateBackupRecoveryKey, verifyAdminPassword } from '../../../lib/adminAuth';
 import {
   Save,
   Smartphone,
@@ -77,7 +77,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onSa
     showNotification('Enregistré.');
   };
 
-  const handleUpdateAccountSecurity = (e: React.FormEvent) => {
+  const handleUpdateAccountSecurity = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
     setPasswordSuccess(null);
@@ -88,18 +88,25 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onSa
       return;
     }
 
-    const actualCurrentPassword = localSettings.adminPassword || 'admin';
-    if (
-      currentPasswordInput.trim() !== actualCurrentPassword &&
-      !(actualCurrentPassword === 'admin' && currentPasswordInput.trim() === 'alice2026')
-    ) {
-      setPasswordError('Mot de passe actuel incorrect.');
+    const hasRegisteredAccount = Boolean(
+      localSettings.isAdminRegistered && localSettings.adminEmail && localSettings.adminPasswordHash
+    );
+    if (hasRegisteredAccount) {
+      const currentOk = await verifyAdminPassword(
+        currentPasswordInput.trim(),
+        localSettings.adminPasswordHash
+      );
+      if (!currentOk) {
+        setPasswordError('Mot de passe actuel incorrect.');
+        return;
+      }
+    }
+    if (!hasRegisteredAccount && !newPasswordInput.trim()) {
+      setPasswordError('Définissez un nouveau mot de passe.');
       return;
     }
 
-    const finalPassword = newPasswordInput.trim()
-      ? newPasswordInput.trim()
-      : actualCurrentPassword;
+    const finalPassword = newPasswordInput.trim() || currentPasswordInput.trim();
 
     if (newPasswordInput.trim()) {
       if (newPasswordInput.trim().length < 4) {
@@ -112,7 +119,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onSa
       }
     }
 
-    const { settings: updated } = registerAdminAccount(
+    const { settings: updated } = await registerAdminAccount(
       cleanEmail,
       finalPassword,
       localSettings.adminRecoveryKey

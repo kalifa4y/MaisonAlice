@@ -18,7 +18,7 @@ export const ZonesManager: React.FC<ZonesManagerProps> = ({ zones, onSaveZones }
               <tr>
                 <th className="p-3.5">Quartier</th>
                 <th className="p-3.5">Rive</th>
-                <th className="p-3.5">Tarif (FCFA)</th>
+                <th className="p-3.5">Livraison</th>
                 <th className="p-3.5">Délai (h)</th>
               </tr>
             </thead>
@@ -30,16 +30,9 @@ export const ZonesManager: React.FC<ZonesManagerProps> = ({ zones, onSaveZones }
                     {zone.riverSide.replace('_', ' ')}
                   </td>
                   <td className="p-3.5">
-                    <input
-                      type="number"
-                      value={zone.fee}
-                      onChange={(e) => {
-                        const updated = [...zones];
-                        updated[idx].fee = Number(e.target.value);
-                        onSaveZones(updated);
-                      }}
-                      className="w-28 px-3 py-1.5 rounded-xl bg-theme-surface border border-theme-border text-sm font-mono font-bold text-theme-gold focus:border-theme-gold outline-none"
-                    />
+                    <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold px-2.5 py-1">
+                      Offerte
+                    </span>
                   </td>
                   <td className="p-3.5">
                     <input

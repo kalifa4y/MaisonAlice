@@ -48,7 +48,9 @@ export function generateWhatsAppOrderUrl(order: Order, merchantPhone: string = '
 }
 
 export function generateOrderNumber(): string {
-  const randomNum = Math.floor(1000 + Math.random() * 9000);
+  const bytes = new Uint32Array(1);
+  crypto.getRandomValues(bytes);
+  const randomNum = String(bytes[0] % 10000).padStart(4, '0');
   const year = new Date().getFullYear();
   return `#MA-${year}-${randomNum}`;
 }

@@ -62,7 +62,7 @@ export interface DeliveryZone {
   id: string;
   name: string;
   riverSide: 'rive_gauche' | 'rive_droite' | 'peripherie';
-  fee: number; // in FCFA
+  fee: number; // in FCFA — always 0: delivery is free across Bamako
   estimatedHours: number;
   isActive: boolean;
 }
@@ -110,7 +110,8 @@ export interface StoreSettings {
   siteNotice?: string;
   currency: string;
   adminEmail?: string;
-  adminPassword?: string;
+  /** PBKDF2-SHA256 hash (pbkdf2$iterations$salt$hash). Plain-text passwords are never stored. */
+  adminPasswordHash?: string;
   adminRecoveryKey?: string;
   isAdminRegistered?: boolean;
   footerLinks?: FooterLinks;

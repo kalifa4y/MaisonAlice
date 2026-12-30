@@ -96,6 +96,8 @@ export const THEMES: Record<string, ThemeConfig> = {
   }
 };
 
+// PLACEHOLDER VISUALS: pack photos below are stock Unsplash images used temporarily.
+// Replace them with real Maison Alice product photos (then optimize to WebP in public/assets).
 export const INITIAL_PACKS: Pack[] = [
   {
     id: 'pack-normal',
@@ -166,14 +168,14 @@ export const INITIAL_PACKS: Pack[] = [
 ];
 
 export const BAMAKO_DELIVERY_ZONES: DeliveryZone[] = [
-  { id: 'zone-1', name: 'ACI 2000 / Hamdallaye', riverSide: 'rive_gauche', fee: 1500, estimatedHours: 3, isActive: true },
-  { id: 'zone-2', name: 'Badalabougou / Quartier du Fleuve', riverSide: 'rive_droite', fee: 1500, estimatedHours: 3, isActive: true },
-  { id: 'zone-3', name: 'Hippodrome / Quinzambougou / Korofina', riverSide: 'rive_gauche', fee: 2000, estimatedHours: 4, isActive: true },
-  { id: 'zone-4', name: 'Bacodjicoroni / Golf / Torokorobougou', riverSide: 'rive_droite', fee: 2000, estimatedHours: 4, isActive: true },
-  { id: 'zone-5', name: 'Kalaban Coura / Daoudabougou / Faladié', riverSide: 'rive_droite', fee: 2000, estimatedHours: 4, isActive: true },
-  { id: 'zone-6', name: 'Yirimadio / Niamana / Missabougou', riverSide: 'rive_droite', fee: 2500, estimatedHours: 5, isActive: true },
-  { id: 'zone-7', name: 'Sebenikoro / Djicoroni Para / Lafiabougou', riverSide: 'rive_gauche', fee: 2500, estimatedHours: 5, isActive: true },
-  { id: 'zone-8', name: 'Sotuba / Moribabougou (Périphérie)', riverSide: 'peripherie', fee: 3500, estimatedHours: 6, isActive: true },
+  { id: 'zone-1', name: 'ACI 2000 / Hamdallaye', riverSide: 'rive_gauche', fee: 0, estimatedHours: 3, isActive: true },
+  { id: 'zone-2', name: 'Badalabougou / Quartier du Fleuve', riverSide: 'rive_droite', fee: 0, estimatedHours: 3, isActive: true },
+  { id: 'zone-3', name: 'Hippodrome / Quinzambougou / Korofina', riverSide: 'rive_gauche', fee: 0, estimatedHours: 4, isActive: true },
+  { id: 'zone-4', name: 'Bacodjicoroni / Golf / Torokorobougou', riverSide: 'rive_droite', fee: 0, estimatedHours: 4, isActive: true },
+  { id: 'zone-5', name: 'Kalaban Coura / Daoudabougou / Faladié', riverSide: 'rive_droite', fee: 0, estimatedHours: 4, isActive: true },
+  { id: 'zone-6', name: 'Yirimadio / Niamana / Missabougou', riverSide: 'rive_droite', fee: 0, estimatedHours: 5, isActive: true },
+  { id: 'zone-7', name: 'Sebenikoro / Djicoroni Para / Lafiabougou', riverSide: 'rive_gauche', fee: 0, estimatedHours: 5, isActive: true },
+  { id: 'zone-8', name: 'Sotuba / Moribabougou (Périphérie)', riverSide: 'peripherie', fee: 0, estimatedHours: 6, isActive: true },
 ];
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
@@ -186,7 +188,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   siteNotice: 'Livraison offerte à Bamako 7j/7.',
   currency: 'FCFA',
   adminEmail: '',
-  adminPassword: 'admin',
+  adminPasswordHash: '',
   adminRecoveryKey: '',
   isAdminRegistered: false,
   footerLinks: {

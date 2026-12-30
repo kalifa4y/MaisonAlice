@@ -92,14 +92,27 @@ export const localDB = {
         localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_STORE_SETTINGS));
         return DEFAULT_STORE_SETTINGS;
       }
-      return JSON.parse(data);
+      const parsed = JSON.parse(data) as StoreSettings & { adminPassword?: string };
+      // Migration: legacy builds stored the admin password in plain text.
+      // Never keep it around: drop it and force a fresh registration with a hashed password.
+      if ('adminPassword' in parsed) {
+        delete parsed.adminPassword;
+        parsed.adminPasswordHash = parsed.adminPasswordHash || '';
+        parsed.adminEmail = '';
+        parsed.isAdminRegistered = false;
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
+      }
+      return parsed;
     } catch {
       return DEFAULT_STORE_SETTINGS;
     }
   },
 
   saveSettings: (settings: StoreSettings): void => {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    // Defense in depth: never persist a plain-text admin password, whatever the caller passes.
+    const clean = { ...settings } as StoreSettings & { adminPassword?: string };
+    delete clean.adminPassword;
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(clean));
   },
 
   isAdminLoggedIn: (): boolean => {

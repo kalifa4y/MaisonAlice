@@ -5,7 +5,9 @@ import {
   registerAdminAccount,
   createPasswordResetOtp,
   verifyPasswordResetOtp,
-  sendRecoveryEmail
+  sendRecoveryEmail,
+  hashAdminPassword,
+  verifyAdminPassword
 } from '../../lib/adminAuth';
 import { OrdersView } from './views/OrdersView';
 import { PacksManager } from './views/PacksManager';
@@ -49,7 +51,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => localDB.isAdminLoggedIn());
   const [authMode, setAuthMode] = useState<AuthScreenMode>(() =>
-    settings.adminEmail ? 'login' : 'register'
+    settings.adminEmail && settings.adminPasswordHash ? 'login' : 'register'
   );
 
   const [loginEmail, setLoginEmail] = useState(settings.adminEmail || '');
@@ -78,11 +80,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const [activeTab, setActiveTab] = useState<'orders' | 'packs' | 'zones' | 'settings'>('orders');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
 
-    const configuredPassword = settings.adminPassword || 'admin';
     const configuredEmail = (settings.adminEmail || '').trim().toLowerCase();
 
     if (configuredEmail && loginEmail.trim().toLowerCase() !== configuredEmail) {
@@ -90,10 +91,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
 
-    if (
-      adminPassword.trim() === configuredPassword ||
-      (configuredPassword === 'admin' && adminPassword.trim() === 'alice2026')
-    ) {
+    const passwordOk = await verifyAdminPassword(adminPassword.trim(), settings.adminPasswordHash);
+    if (passwordOk) {
       localDB.setAdminLoggedIn(true);
       setIsAuthenticated(true);
       setLoginError('');
@@ -102,7 +101,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleRegisterAdmin = (e: React.FormEvent) => {
+  const handleRegisterAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setRegError('');
 
@@ -112,10 +111,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
 
-    const configuredPassword = settings.adminPassword || 'admin';
-    if (settings.isAdminRegistered && settings.adminEmail) {
-      if (regCurrentPass.trim() !== configuredPassword) {
-        setRegError('Mot de passe actuel requis.');
+    if (settings.isAdminRegistered && settings.adminEmail && settings.adminPasswordHash) {
+      const currentOk = await verifyAdminPassword(regCurrentPass.trim(), settings.adminPasswordHash);
+      if (!currentOk) {
+        setRegError('Mot de passe actuel incorrect.');
         return;
       }
     }
@@ -130,7 +129,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
 
-    const { settings: updatedSettings, recoveryKey } = registerAdminAccount(emailClean, regNewPass);
+    const { settings: updatedSettings, recoveryKey } = await registerAdminAccount(emailClean, regNewPass);
     setSettings(updatedSettings);
     setLoginEmail(emailClean);
     setRecoveryEmail(emailClean);
@@ -170,7 +169,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   };
 
-  const handleResetPasswordSubmit = (e: React.FormEvent) => {
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRecoveryStatus(null);
 
@@ -212,7 +211,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     const updated: StoreSettings = {
       ...settings,
-      adminPassword: resetNewPass.trim()
+      adminPasswordHash: await hashAdminPassword(resetNewPass.trim())
     };
     localDB.saveSettings(updated);
     setSettings(updated);
@@ -378,7 +377,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <>
               {authMode === 'login' && (
                 <form onSubmit={handleLogin} className="space-y-3.5 text-left">
-                  {settings.adminEmail && (
+                  {settings.adminEmail && settings.adminPasswordHash && (
                     <div>
                       <label className="block text-xs font-semibold text-theme-text-muted mb-1">
                         Email
@@ -440,7 +439,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     />
                   </div>
 
-                  {settings.isAdminRegistered && settings.adminEmail && (
+                  {settings.isAdminRegistered && settings.adminEmail && settings.adminPasswordHash && (
                     <div>
                       <label className="block text-xs font-semibold text-theme-text-muted mb-1">
                         Mot de passe actuel
@@ -734,7 +733,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
-          {!settings.adminEmail && activeTab !== 'settings' && (
+          {!settings.adminPasswordHash && activeTab !== 'settings' && (
             <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs text-amber-200">
                 <ShieldCheck className="w-4 h-4 text-theme-gold flex-shrink-0" />

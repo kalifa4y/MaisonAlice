@@ -46,13 +46,13 @@ Ce document formalise les résultats des vérifications fonctionnelles, des test
 
 1. **Scénario Commande Client :**
    - Sélection du pack *Le Coffret Alice* (15 000 FCFA).
-   - Remplissage : Aminata Traoré (`76123456`), Zone *ACI 2000 / Hamdallaye* (1 500 FCFA), Total calculé : 16 500 FCFA.
+   - Remplissage : Aminata Traoré (`76123456`), Zone *ACI 2000 / Hamdallaye* (livraison offerte), Total calculé : 15 000 FCFA.
    - Sélection du mode : Orange Money.
-   - Soumission : Déclenchement confettis, persistance dans la base locale, redirection WhatsApp vers `wa.me/22370000000` avec message prérempli complet.
+   - Soumission : sceau de cire animé, persistance dans la base locale, redirection WhatsApp vers `wa.me/22371039647` avec message prérempli complet.
 2. **Scénario Admin :**
-   - Connexion réussie avec mot de passe master `alice2026`.
+   - Connexion réussie avec le mot de passe administrateur enregistré (haché côté client en attendant Supabase Auth).
    - Affichage immédiat de la nouvelle commande avec les métriques mises à jour.
-   - Mise à jour du statut en `Confirmée / Payée` ➔ Actualisation instantanée du CA (+16 500 FCFA).
+   - Mise à jour du statut en `Confirmée / Payée` ➔ Actualisation instantanée du CA (+15 000 FCFA).
    - Modification des tarifs et désactivation/activation des packs vérifiée.
 
 ---
