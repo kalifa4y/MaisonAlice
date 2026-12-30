@@ -30,7 +30,7 @@ export const PackShowcase: React.FC<PackShowcaseProps> = ({
       className="relative py-20 px-4 max-w-7xl mx-auto flex flex-col items-center pointer-events-none"
     >
       {/* En-tête de section */}
-      <div className="text-center max-w-lg mx-auto mb-12 pointer-events-auto flex flex-col items-center">
+      <div data-reveal className="text-center max-w-lg mx-auto mb-12 pointer-events-auto flex flex-col items-center">
         <div className="text-theme-gold mb-2">
           <AnimatedHatterHatSvg className="w-12 h-12" />
         </div>
@@ -44,7 +44,7 @@ export const PackShowcase: React.FC<PackShowcaseProps> = ({
 
       {/* Grille des 3 Coffrets */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 w-full pointer-events-auto items-stretch">
-        {activePacks.map((pack) => {
+        {activePacks.map((pack, packIndex) => {
           const isFeatured = pack.slug === 'premium';
           const items = pack.contents || [];
           const totalItems = items.length;
@@ -52,6 +52,8 @@ export const PackShowcase: React.FC<PackShowcaseProps> = ({
           return (
             <article
               key={pack.id}
+              data-reveal
+              data-reveal-delay={packIndex * 0.12}
               className={`group relative rounded-3xl glass-panel flex flex-col justify-between overflow-hidden transition-all duration-500 hover:-translate-y-1.5 ${
                 isFeatured
                   ? 'border-theme-gold/65 shadow-glow-gold ring-1 ring-theme-gold/35'

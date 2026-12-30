@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Truck, Smartphone } from 'lucide-react';
 import { AnimatedGoldenKeySvg } from '../ui/UnderlandIllustrations';
+import { useStrokeDraw } from '../../hooks/useStrokeDraw';
 
 interface BamakoDeliveryPaymentSectionProps {
   onOpenOrder: () => void;
@@ -25,12 +26,17 @@ const PAYMENT_PROVIDERS = [
 ];
 
 export const BamakoDeliveryPaymentSection: React.FC<BamakoDeliveryPaymentSectionProps> = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+  // The golden key illustration strokes itself in on scroll (Anime.js)
+  useStrokeDraw(sectionRef);
+
   return (
     <section
+      ref={sectionRef}
       id="bamako-delivery"
       className="relative py-14 px-4 max-w-5xl mx-auto pointer-events-none"
     >
-      <div className="rounded-3xl glass-panel p-6 sm:p-8 pointer-events-auto border border-theme-border">
+      <div data-reveal className="rounded-3xl glass-panel p-6 sm:p-8 pointer-events-auto border border-theme-border">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
           {/* Gauche : Livraison gratuite */}
           <div className="flex items-center gap-4">

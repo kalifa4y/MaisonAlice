@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { Pack, DeliveryZone, PaymentMethod, ThemeConfig, StoreSettings, Order } from '../../types';
 import { localDB } from '../../lib/supabase';
 import { generateWhatsAppOrderUrl, generateOrderNumber } from '../../lib/whatsapp';
-import confetti from 'canvas-confetti';
+import { AnimatedWaxSealQuillSvg } from '../ui/UnderlandIllustrations';
 import {
   X,
   MapPin,
@@ -66,6 +67,35 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const successRef = useRef<HTMLDivElement>(null);
+  const sealRef = useRef<HTMLDivElement>(null);
+
+  // Wax-seal stamp: the seal slams onto the order summary, then the lines settle in cascade.
+  useLayoutEffect(() => {
+    if (!completedOrder || !successRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      tl.fromTo(
+        sealRef.current,
+        { scale: 2.3, rotation: -24, autoAlpha: 0 },
+        { scale: 1, rotation: -8, autoAlpha: 1, duration: 0.38, ease: 'power4.in' },
+        0
+      )
+        .to(sealRef.current, { scale: 1.07, duration: 0.12, ease: 'power2.out' })
+        .to(sealRef.current, { scale: 1, duration: 0.4, ease: 'elastic.out(1, 0.55)' })
+        .fromTo(
+          '.order-success-line',
+          { y: 16, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.55, stagger: 0.09 },
+          0.15
+        );
+    }, successRef);
+
+    return () => ctx.revert();
+  }, [completedOrder]);
 
   useEffect(() => {
     if (selectedPack) {
@@ -185,13 +215,6 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({
       onOrderCreated(newOrder);
     }
 
-    confetti({
-      particleCount: 75,
-      spread: 68,
-      origin: { y: 0.6 },
-      colors: [currentTheme.colors.primary, currentTheme.colors.gold]
-    });
-
     setCompletedOrder(newOrder);
     setIsSubmitting(false);
 
@@ -252,21 +275,21 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-6">
             {completedOrder ? (
-              <div className="text-center space-y-6 py-6 animate-in fade-in zoom-in-95 duration-500">
-                <div className="w-20 h-20 rounded-full bg-theme-primary/20 text-theme-primary mx-auto flex items-center justify-center shadow-glow-primary">
-                  <CheckCircle2 className="w-10 h-10" />
+              <div ref={successRef} className="text-center space-y-6 py-6">
+                <div ref={sealRef} className="mx-auto w-fit will-change-transform" aria-hidden="true">
+                  <AnimatedWaxSealQuillSvg className="w-24 h-24 drop-shadow-[0_12px_28px_rgba(0,0,0,0.5)]" />
                 </div>
-                <h4 className="font-serif text-3xl font-bold text-theme-text">
+                <h4 className="order-success-line font-serif text-3xl font-bold text-theme-text">
                   Merci pour votre confiance
                 </h4>
-                <p className="font-mono text-base font-bold text-theme-gold bg-theme-surface/60 py-2.5 px-4 rounded-xl border border-theme-gold/30 inline-block">
+                <p className="order-success-line font-mono text-base font-bold text-theme-gold bg-theme-surface/60 py-2.5 px-4 rounded-xl border border-theme-gold/30 inline-block">
                   {completedOrder.orderNumber}
                 </p>
-                <p className="text-xs sm:text-sm text-theme-text-muted leading-relaxed">
+                <p className="order-success-line text-xs sm:text-sm text-theme-text-muted leading-relaxed">
                   Votre commande a bien été préparée. Cliquez ci-dessous pour transmettre le bon de
                   commande sur WhatsApp et finaliser la livraison avec notre équipe.
                 </p>
-                <div className="pt-4">
+                <div className="order-success-line pt-4">
                   <a
                     href={generateWhatsAppOrderUrl(
                       completedOrder,

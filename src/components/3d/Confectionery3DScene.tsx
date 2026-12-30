@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import anime from 'animejs';
+import gsap from 'gsap';
 import { ThemeConfig } from '../../types';
 
 interface Confectionery3DSceneProps {
@@ -18,6 +19,8 @@ interface SceneArtifact {
   floatPhase: number;
   floatAmplitude: number;
   parallaxDepth: number;
+  /** GSAP-driven entrance offsets, read every frame by the render loop (single writer per property). */
+  motion: { offsetY: number; scaleMul: number };
   watchMinuteHand?: THREE.Object3D;
   watchHourHand?: THREE.Object3D;
   chronoRing?: THREE.Object3D;
@@ -33,16 +36,36 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
     potionMaterial?: THREE.MeshPhysicalMaterial;
   } | null>(null);
   const artifactsRef = useRef<SceneArtifact[]>([]);
+  // Latest theme, readable inside the mount-once effect so the scene is built with the right colors.
+  const themeRef = useRef(currentTheme);
+  themeRef.current = currentTheme;
+  const isFirstThemeEffect = useRef(true);
+  const [webglFailed, setWebglFailed] = useState(false);
 
-  // React to Underland Realm changes with Anime.js studio light & flourish choreography
+  // React to Underland Realm changes with Anime.js studio light & GSAP flourish choreography
   useEffect(() => {
     if (!currentTheme || !lightsRef.current) return;
+    // First mount: the scene was already built with the current theme colors (see mount effect below).
+    if (isFirstThemeEffect.current) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const primaryColor = new THREE.Color(currentTheme.colors.primary);
     const goldColor = new THREE.Color(currentTheme.colors.gold);
     const bgColor = new THREE.Color(currentTheme.colors.bg);
 
     const { primaryLight, goldLight, fog, potionMaterial } = lightsRef.current;
+
+    if (reduceMotion) {
+      primaryLight.color.copy(primaryColor);
+      goldLight.color.copy(goldColor);
+      fog.color.copy(bgColor);
+      if (potionMaterial) {
+        potionMaterial.color.copy(primaryColor);
+        potionMaterial.emissive.copy(primaryColor).multiplyScalar(0.45);
+      }
+      return;
+    }
 
     anime({
       targets: primaryLight.color,
@@ -92,12 +115,12 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
 
     // Full 360° choreographed pirouette when switching Underland Realm so front faces stay oriented
     artifactsRef.current.forEach((item, idx) => {
-      anime({
-        targets: item.baseRot,
+      gsap.to(item.baseRot, {
         y: item.baseRot.y + Math.PI * 2,
-        duration: 1650,
-        delay: idx * 55,
-        easing: 'easeOutElastic(1, 0.75)'
+        duration: 1.65,
+        delay: idx * 0.055,
+        ease: 'elastic.out(1, 0.75)',
+        overwrite: 'auto'
       });
     });
   }, [currentTheme?.id]);
@@ -107,10 +130,12 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
 
     const container = containerRef.current;
     const isMobile = window.innerWidth < 768;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initialColors = themeRef.current?.colors;
 
-    // 1. Scene, Fog & Camera
+    // 1. Scene, Fog & Camera (built with the current theme colors — no wrong-theme flash)
     const scene = new THREE.Scene();
-    const fog = new THREE.FogExp2(0x061318, 0.025);
+    const fog = new THREE.FogExp2(initialColors?.bg ?? '#061318', 0.025);
     scene.fog = fog;
 
     const camera = new THREE.PerspectiveCamera(
@@ -122,12 +147,19 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
     camera.position.set(0, 0, isMobile ? 22 : 17.5);
 
     // 2. High-Dynamic-Range WebGL Renderer + Studio PMREM Environment
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+    } catch {
+      // No WebGL context (entry-level Android, old browser...): keep the CSS gradient backdrop.
+      setWebglFailed(true);
+      return undefined;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.6));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.28;
@@ -135,9 +167,14 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
 
     // Studio HDRI reflections so gold, chocolate glaze and crystal shine realistically
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    pmremGenerator.compileEquirectangularShader();
-    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTexture;
+    let envTexture: THREE.Texture | null = null;
+    try {
+      pmremGenerator.compileEquirectangularShader();
+      envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTexture;
+    } catch {
+      envTexture = null;
+    }
 
     // 3. Studio Lighting Setup
     const ambientLight = new THREE.AmbientLight(0xfff5eb, 0.68);
@@ -147,11 +184,11 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
     keySpot.position.set(9, 14, 16);
     scene.add(keySpot);
 
-    const primaryLight = new THREE.PointLight(0x18b8a6, 4.4, 34, 1.4);
+    const primaryLight = new THREE.PointLight(initialColors?.primary ?? 0x18b8a6, 4.4, 34, 1.4);
     primaryLight.position.set(-10, 4, 9);
     scene.add(primaryLight);
 
-    const goldLight = new THREE.PointLight(0xe59a38, 4.2, 34, 1.4);
+    const goldLight = new THREE.PointLight(initialColors?.gold ?? 0xe59a38, 4.2, 34, 1.4);
     goldLight.position.set(10, -5, 10);
     scene.add(goldLight);
 
@@ -395,6 +432,11 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
       clearcoat: 1.0,
       envMapIntensity: 2.4
     });
+
+    if (initialColors) {
+      potionLiquidMat.color.set(initialColors.primary);
+      potionLiquidMat.emissive.set(initialColors.primary).multiplyScalar(0.45);
+    }
 
     lightsRef.current = { primaryLight, goldLight, accentLight, fog, potionMaterial: potionLiquidMat };
 
@@ -1023,7 +1065,8 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
         floatPhase: Math.random() * Math.PI * 2,
         floatAmplitude: 0.24 + Math.random() * 0.18,
         parallaxDepth,
-        ...extras
+        ...extras,
+        motion: { offsetY: 3.2, scaleMul: 0 }
       });
     };
 
@@ -1243,27 +1286,29 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
     const goldDustPoints = new THREE.Points(particleGeo, particleMat);
     scene.add(goldDustPoints);
 
-    // 9. Anime.js Entrance Choreography
-    artifacts.forEach((item, idx) => {
-      anime({
-        targets: item.mesh.scale,
-        x: item.baseScale,
-        y: item.baseScale,
-        z: item.baseScale,
-        duration: 1800,
-        delay: 120 + idx * 90,
-        easing: 'easeOutElastic(1, 0.75)'
+    // 9. GSAP Entrance Choreography — tweens the per-artifact `motion` offsets that the
+    // render loop reads every frame (GSAP is the single writer of positions/scales).
+    if (prefersReducedMotion) {
+      artifacts.forEach((item) => {
+        item.motion.offsetY = 0;
+        item.motion.scaleMul = 1;
       });
-
-      anime({
-        targets: item.mesh.position,
-        y: item.basePos.y,
-        z: item.basePos.z,
-        duration: 1600,
-        delay: 100 + idx * 90,
-        easing: 'easeOutExpo'
+    } else {
+      artifacts.forEach((item, idx) => {
+        gsap.to(item.motion, {
+          offsetY: 0,
+          duration: 1.6,
+          delay: 0.1 + idx * 0.09,
+          ease: 'power3.out'
+        });
+        gsap.to(item.motion, {
+          scaleMul: 1,
+          duration: 1.8,
+          delay: 0.12 + idx * 0.09,
+          ease: 'elastic.out(1, 0.75)'
+        });
       });
-    });
+    }
 
     // 10. Scroll & Pointer Interactive Parallax
     let currentScroll = 0;
@@ -1273,9 +1318,29 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
     let targetPointerX = 0;
     let targetPointerY = 0;
 
+    // Camera stops per page chapter (hero → packs → steps → delivery), smoothstep between stops
+    const scrollChapterStops: Array<[number, number]> = [
+      [0, 0],
+      [0.32, 7],
+      [0.62, 15],
+      [1, 26]
+    ];
+    const scrollChapter = (progress: number) => {
+      for (let i = 1; i < scrollChapterStops.length; i++) {
+        const [p1, v1] = scrollChapterStops[i];
+        if (progress <= p1) {
+          const [p0, v0] = scrollChapterStops[i - 1];
+          const t = (progress - p0) / Math.max(0.0001, p1 - p0);
+          return v0 + (v1 - v0) * (t * t * (3 - 2 * t));
+        }
+      }
+      return 26;
+    };
+
     const onScroll = () => {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      targetScroll = (window.scrollY / maxScroll) * 26;
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      targetScroll = scrollChapter(progress);
     };
 
     const onMouseMove = (e: MouseEvent) => {
@@ -1298,6 +1363,11 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
     const clock = new THREE.Clock();
 
     const animateScene = () => {
+      if (prefersReducedMotion) {
+        // Static shot: render once, no loop.
+        renderer.render(scene, camera);
+        return;
+      }
       animationFrameId = requestAnimationFrame(animateScene);
       if (document.hidden) return;
 
@@ -1331,7 +1401,8 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
           Math.cos(elapsed * item.floatSpeed * 0.75 + item.floatPhase) * (item.floatAmplitude * 0.55);
 
         item.mesh.position.x = item.basePos.x + floatOffsetX + pointerX * 0.25 * item.parallaxDepth;
-        item.mesh.position.y = item.basePos.y + floatOffsetY;
+        item.mesh.position.y = item.basePos.y + floatOffsetY + item.motion.offsetY;
+        item.mesh.scale.setScalar(Math.max(0.0001, item.baseScale * item.motion.scaleMul));
 
         if (item.watchMinuteHand && item.watchHourHand) {
           item.watchMinuteHand.rotation.z = -elapsed * 0.45;
@@ -1352,19 +1423,54 @@ export const Confectionery3DScene: React.FC<Confectionery3DSceneProps> = ({ curr
 
     animateScene();
 
+    isFirstThemeEffect.current = false;
+
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(animationFrameId);
+
+      artifacts.forEach((item) => {
+        gsap.killTweensOf(item.motion);
+        gsap.killTweensOf(item.baseRot);
+      });
+
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (material) {
+          (Array.isArray(material) ? material : [material]).forEach((m) => {
+            Object.values(m).forEach((v) => {
+              if (v instanceof THREE.Texture) v.dispose();
+            });
+            m.dispose();
+          });
+        }
+      });
+
       pmremGenerator.dispose();
-      envTexture.dispose();
+      envTexture?.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       if (container && renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
     };
   }, []);
+
+  if (webglFailed) {
+    return (
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
+        style={{
+          background: `radial-gradient(circle at 50% 40%, ${currentTheme?.colors.primary ?? '#18b8a6'}33 0%, transparent 55%), ${currentTheme?.colors.bg ?? '#061318'}`
+        }}
+      />
+    );
+  }
 
   return (
     <div

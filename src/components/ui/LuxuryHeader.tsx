@@ -8,13 +8,19 @@ interface LuxuryHeaderProps {
   currentTheme: ThemeConfig;
   currentPeriod: ThemePeriod;
   currentTimeFormatted: string;
+  autoPeriod: ThemePeriod;
+  isManualOverride: boolean;
+  onSelectRealm: (period: ThemePeriod | null) => void;
 }
 
 export const LuxuryHeader: React.FC<LuxuryHeaderProps> = ({
   onOpenOrder,
   currentTheme,
   currentPeriod,
-  currentTimeFormatted
+  currentTimeFormatted,
+  autoPeriod,
+  isManualOverride,
+  onSelectRealm
 }) => {
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
@@ -60,6 +66,9 @@ export const LuxuryHeader: React.FC<LuxuryHeaderProps> = ({
             currentTheme={currentTheme}
             currentPeriod={currentPeriod}
             currentTimeFormatted={currentTimeFormatted}
+            autoPeriod={autoPeriod}
+            isManualOverride={isManualOverride}
+            onSelectRealm={onSelectRealm}
           />
 
           <button

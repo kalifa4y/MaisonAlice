@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { useStrokeDraw } from '../../hooks/useStrokeDraw';
 import {
   AnimatedHatterHatSvg,
   AnimatedWaxSealQuillSvg,
@@ -11,6 +12,10 @@ interface HowItWorksSectionProps {
 }
 
 export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ onOpenOrder }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  // SVG illustrations draw themselves in when the section enters the viewport (Anime.js)
+  useStrokeDraw(sectionRef);
+
   const steps = [
     {
       Illustration: AnimatedHatterHatSvg,
@@ -31,21 +36,24 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ onOpenOrde
 
   return (
     <section
+      ref={sectionRef}
       id="how-it-works"
       className="relative py-16 px-4 max-w-5xl mx-auto flex flex-col items-center pointer-events-none"
     >
-      <div className="text-center mb-10 pointer-events-auto">
+      <div data-reveal className="text-center mb-10 pointer-events-auto">
         <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-theme-text">
           En 3 Étapes
         </h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10 w-full pointer-events-auto">
-        {steps.map((step) => {
+        {steps.map((step, idx) => {
           const { Illustration } = step;
           return (
             <div
               key={step.title}
+              data-reveal
+              data-reveal-delay={idx * 0.12}
               className="rounded-3xl glass-panel p-6 flex flex-col items-center text-center border border-theme-border hover:border-theme-gold/50 transition-all duration-300"
             >
               <div className="w-16 h-16 rounded-2xl bg-theme-surface border border-theme-gold/40 flex items-center justify-center text-theme-gold shadow-glow-gold mb-4">
@@ -63,7 +71,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ onOpenOrde
         })}
       </div>
 
-      <div className="pointer-events-auto">
+      <div data-reveal className="pointer-events-auto">
         <button
           type="button"
           onClick={onOpenOrder}
